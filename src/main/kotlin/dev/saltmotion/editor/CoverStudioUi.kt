@@ -95,6 +95,8 @@ internal enum class Glyph { PHOTO,SEARCH,IMPORT,WRITE,CHECK,CLOSE,PLAY,RESET }
         BasicText(text,style=TextStyle(fontFamily=LocalStudioFontFamily.current,color=color,fontSize=(if(compact)12 else 13).sp,fontWeight=if(primary)FontWeight.Medium else FontWeight.Normal))
     }
 }
+@Composable internal fun NativeCoverMenuIcon() = StudioGlyph(Glyph.PHOTO, hostPalette().text, Modifier.size(16.dp))
+
 @OptIn(InternalComposeApi::class)
 @Composable internal fun NativeCoverMenuLabel() {
     val icon:@Composable ()->Unit={StudioGlyph(Glyph.PHOTO,hostPalette().text)}

@@ -13,16 +13,17 @@ internal object EditorHooks {
         HostUiBridge.verify()
         val installed = mutableListOf<HookHandle>()
         try {
-            installed += WorkshopApi.hookRegistrar.hookMethod(HostUiBridge.SCOPE_IMPL,"\u037f",
-                listOf("kotlin.jvm.functions.Function0","boolean","kotlin.jvm.functions.Function2"), object : MethodHook() {
+            installed += WorkshopApi.hookRegistrar.hookMethod(HostUiBridge.SCOPE_IMPL,HostUiBridge.itemMethod(),
+                HostUiBridge.itemParameters(), object : MethodHook() {
                     override fun after(call: MethodHookParam) {
                         if (call.throwable != null || !studio.runtime.active || !HostUiBridge.afterAlbumCall()) return
                         runCatching {
-                            val track = HostUiBridge.selectedTrack(call.args[0] ?: return) ?: return
+                            val track = HostUiBridge.selectedTrack(call.args[HostUiBridge.itemClickArgument()] ?: return) ?: return
                             val selection = SelectedTrack.fromHost(track)
                             // Reuse the native scope so dismissal, hover, keyboard focus and row size match other actions.
-                            val body = menuBody()
-                            HostUiBridge.addMenuItem(call.thisObject ?: return, { studio.open(selection); Unit },body)
+                            val icon = if (HostUiBridge.usesNativeMenuSlots()) composableSlot { NativeCoverMenuIcon() } else null
+                            HostUiBridge.addMenuItem(call.thisObject ?: return, { studio.open(selection); Unit },
+                                composableSlot { NativeCoverMenuLabel() }, icon)
                             studio.log.logOnce("editor-menu","Cover editor menu item inserted after album")
                         }.onFailure { studio.log.log("Cover editor menu failed: ${it.javaClass.simpleName}") }
                     }
@@ -35,8 +36,6 @@ internal object EditorHooks {
         } catch(error: Throwable) { installed.forEach { runCatching { it.unhook() } }; throw error }
     }
     @Suppress("UNCHECKED_CAST")
-    private fun menuBody(): (androidx.compose.runtime.Composer,Int)->Unit {
-        val body: @Composable ()->Unit = { NativeCoverMenuLabel() }
-        return body as (androidx.compose.runtime.Composer,Int)->Unit
-    }
+    private fun composableSlot(body: @Composable () -> Unit): (androidx.compose.runtime.Composer, Int) -> Unit =
+        body as (androidx.compose.runtime.Composer, Int) -> Unit
 }

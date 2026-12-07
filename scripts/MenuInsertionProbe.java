@@ -18,7 +18,7 @@ public final class MenuInsertionProbe {
     public static final class StopAfterAlbum extends RuntimeException{}
     public static class ScopeAdvice {
         @Advice.OnMethodExit public static void after(@Advice.This Object receiver,@Advice.AllArguments Object[] args)throws Exception{
-            if(HostUiBridge.afterAlbumCall()&&HostUiBridge.selectedTrack(args[0])!=null){
+            if(HostUiBridge.afterAlbumCall()&&HostUiBridge.selectedTrack(args[HostUiBridge.itemClickArgument()])!=null){
                 MenuInsertionProbe.onAlbum(receiver,args);throw new StopAfterAlbum();
             }
         }
@@ -49,7 +49,10 @@ public final class MenuInsertionProbe {
     public static void main(String[] args)throws Exception{
         try{
             HostUiBridge.verify();Class<?> scope=Class.forName(HostUiBridge.SCOPE);Class<?> impl=Class.forName(HostUiBridge.SCOPE_IMPL);
-            scopeMethod=impl.getMethod("\u037f",Function0.class,boolean.class,Function2.class);
+            scopeMethod = Arrays.stream(impl.getMethods())
+                .filter(m -> m.getName().equals(HostUiBridge.itemMethod()) &&
+                    Arrays.stream(m.getParameterTypes()).map(Class::getName).toList().equals(HostUiBridge.itemParameters()))
+                .findFirst().orElseThrow();
             try(var runtime=new MotionRuntime(new PluginLog(null),new MotionSettings(),Path.of(args[0]).resolve("motion-cache"))){
                 var hookClass=Class.forName("dev.saltmotion.editor.EditorHooks$install$1");
                 var ctor=hookClass.getDeclaredConstructors()[0];ctor.setAccessible(true);callback=(MethodHook)ctor.newInstance(runtime.getStudio());
@@ -59,22 +62,53 @@ public final class MenuInsertionProbe {
                 Class<?> trackType=Class.forName("com.xuncorp.voxzen.data.entity.Track");var tc=Arrays.stream(trackType.getConstructors()).filter(c->c.getParameterCount()==23).findFirst().orElseThrow();
                 Object[] values=new Object[23];Class<?>[] types=tc.getParameterTypes();for(int i=0;i<types.length;i++)values[i]=defaultValue(types[i]);
                 values[0]="right-click-id";values[1]="Right-clicked Thunderstruck";values[2]="AC/DC";values[3]="Iron Man 2";values[4]="AC/DC";values[11]="file:///D:/right-click-target.flac";Object track=tc.newInstance(values);
-                var items=new ArrayList<Object[]>();Object receiver=Proxy.newProxyInstance(scope.getClassLoader(),new Class<?>[]{scope},(p,m,a)->{
-                    if(m.getParameterCount()==3&&m.getParameterTypes()[0]==Function0.class){items.add(a);return Unit.INSTANCE;}
-                    if(m.getName().equals("toString"))return "Private native menu scope";return null;
-                });
-                Class<?> owner=Class.forName(HostUiBridge.MENU);
-                Method build=Arrays.stream(owner.getDeclaredMethods()).filter(m->Modifier.isPrivate(m.getModifiers())&&m.getParameterCount()==14&&m.getParameterTypes()[5]==trackType&&m.getParameterTypes()[13]==scope).findFirst().orElseThrow();
-                Object[] parameters=new Object[14];for(int i=0;i<14;i++)parameters[i]=defaultValue(build.getParameterTypes()[i]);
-                parameters[4]=Set.of(track);parameters[5]=track;parameters[7]=List.of();parameters[8]=List.of();parameters[9]=List.of();parameters[13]=receiver;
+                boolean modern = HostUiBridge.usesNativeMenuSlots();
+                var items = new ArrayList<Object>();
+                Object receiver;
+                if (modern) {
+                    var builder = impl.getDeclaredConstructor(List.class);
+                    builder.setAccessible(true);
+                    receiver = builder.newInstance(items);
+                } else {
+                    receiver = Proxy.newProxyInstance(scope.getClassLoader(),new Class<?>[]{scope},(p,m,args1)->{
+                        if(m.getParameterCount()==3&&m.getParameterTypes()[0]==Function0.class){items.add(args1);return Unit.INSTANCE;}
+                        if(m.getName().equals("toString"))return "Private native menu scope";
+                        return null;
+                    });
+                }
+                Class<?> owner = Class.forName(HostUiBridge.MENU);
+                int trackPosition = modern ? 1 : 5;
+                Method build = Arrays.stream(owner.getDeclaredMethods())
+                    .filter(m -> Modifier.isPrivate(m.getModifiers()) && m.getParameterCount() == 14
+                        && m.getParameterTypes()[trackPosition] == trackType && m.getParameterTypes()[13] == scope)
+                    .findFirst().orElseThrow();
+                Object[] parameters = new Object[14];
+                for (int i = 0; i < parameters.length; i++) {
+                    Class<?> parameter = build.getParameterTypes()[i];
+                    if (parameter == Set.class) parameters[i] = Set.of(track);
+                    else if (parameter == List.class) parameters[i] = List.of();
+                    else if (i == trackPosition) parameters[i] = track;
+                    else if (i == 13) parameters[i] = receiver;
+                    else parameters[i] = defaultValue(parameter);
+                }
                 build.setAccessible(true);
                 try{build.invoke(null,parameters);throw new AssertionError("Exact native album callsite was not reached");}
                 catch(InvocationTargetException error){if(!(error.getCause() instanceof StopAfterAlbum))throw error;}
                 if(items.size()!=2)throw new AssertionError("Expected native album followed by custom cover, got "+items.size());
-                ((Function0<?>)items.get(1)[0]).invoke();
+                Object row = items.get(1);
+                if (modern) {
+                    Class<?> entry = row.getClass();
+                    if (entry.getMethod("getText").invoke(row) == null || entry.getMethod("getLeadingIcon").invoke(row) == null
+                        || !Boolean.TRUE.equals(entry.getMethod("getCloseOnClick").invoke(row))) {
+                        throw new AssertionError("Expected a native text and icon action that dismisses the menu");
+                    }
+                    ((Function0<?>)entry.getMethod("getOnClick").invoke(row)).invoke();
+                } else {
+                    ((Function0<?>)((Object[])row)[0]).invoke();
+                }
                 var chosen=runtime.getStudio().getTrack();
                 if(chosen==null||!chosen.getId().equals("right-click-id")||!chosen.getPath().equals("file:///D:/right-click-target.flac"))throw new AssertionError("Wrong right-clicked song selected");
-                System.out.println("PASS real host menu builder BCI 76; production callback appended exactly one item after album; click opens correct right-clicked track");
+                System.out.println("PASS real host menu builder; production callback appended exactly one item after album; click opens correct right-clicked track");
             }
             System.exit(0);
         }catch(Throwable error){error.printStackTrace();System.exit(2);}

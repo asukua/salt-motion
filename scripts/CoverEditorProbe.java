@@ -14,7 +14,7 @@ public final class CoverEditorProbe {
         Object singleton=Arrays.stream(resolver.getDeclaredFields()).filter(f->Modifier.isStatic(f.getModifiers())&&f.getType()==resolver).findFirst().orElseThrow().get(null);
         Method ordinary=Arrays.stream(resolver.getDeclaredMethods()).filter(m->Arrays.equals(m.getParameterTypes(),new Class<?>[]{String.class,String.class,List.class})).findFirst().orElseThrow();
         Method composable=Arrays.stream(resolver.getDeclaredMethods()).filter(m->Arrays.equals(m.getParameterTypes(),new Class<?>[]{String.class,String.class,String.class,List.class})).findFirst().orElseThrow();
-        ordinary.invoke(singleton,HostUiBridge.SCOPE_IMPL,"\u037f",List.of("kotlin.jvm.functions.Function0","boolean","kotlin.jvm.functions.Function2"));
+        ordinary.invoke(singleton, HostUiBridge.SCOPE_IMPL, HostUiBridge.itemMethod(), HostUiBridge.itemParameters());
         composable.invoke(singleton,HostUiBridge.ROOT_CONTENT,"\u037f",HostUiBridge.ROOT,List.of("boolean"));
         composable.invoke(singleton,HostUiBridge.COIL,"\u037f",HostUiBridge.AUDIO,EditorHooks.INSTANCE.getCoilParameters());
         System.out.println("PASS host fingerprints, native menu method and two unique UI callsites accepted by real host resolver");

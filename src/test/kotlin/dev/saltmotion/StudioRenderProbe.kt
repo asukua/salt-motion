@@ -30,9 +30,15 @@ object StudioRenderProbe {
             val imageRoot=Path.of(args[1])
             HostUiBridge.verify()
             // Supply the real host's SaltTheme local, with the same bundled MiSans resource.
+            val modern = HostUiBridge.usesNativeMenuSlots()
+            val localOwner = if (modern) "com.moriafly.salt.ui.SaltThemeKt" else "androidx.compose.ui.\u02b6"
+            val stylesOwner = if (modern) "com.moriafly.salt.ui.SaltTextStyles" else "androidx.compose.ui.\u02b2"
             @Suppress("UNCHECKED_CAST")
-            val textStylesLocal=Class.forName("androidx.compose.ui.\u02b6").getMethod("\u0529").invoke(null) as ProvidableCompositionLocal<Any>
-            val stylesConstructor=Class.forName("androidx.compose.ui.\u02b2").getConstructor(TextStyle::class.java,TextStyle::class.java,TextStyle::class.java,TextStyle::class.java)
+            val textStylesLocal = Class.forName(localOwner)
+                .getMethod(if (modern) "access\$getLocalSaltTextStyles\$p" else "\u0529")
+                .invoke(null) as ProvidableCompositionLocal<Any>
+            val stylesConstructor = Class.forName(stylesOwner).getConstructor(
+                TextStyle::class.java, TextStyle::class.java, TextStyle::class.java, TextStyle::class.java)
             val miSans=FontFamily(Font("composeResources/voxzen.composeapp.generated.resources/font/misans.ttf"))
             fun nativeStyles(font:FontFamily):Any {
                 val style=TextStyle(fontFamily=font)

@@ -14,6 +14,8 @@ internal object CoverTarget {
     const val SHA256 = "aabc550f0084b8f2d11d7088ceafa922983faedfedba6d7cca81cc0fcdebfc2d"
     private const val NEXT_CALLER = "androidx.compose.ui.\u0b26"
     private const val NEXT_SHA256 = "c830630f48e4eb587db1b0f92c197d2a89d59c8f06abe73a570b2512704d3597"
+    private const val CALLER_120 = "androidx.compose.ui.\u0aa7"
+    private const val SHA256_120 = "546c575b5170c8bdf8966b84575107bea19c04587d60c9482eb739c02786935d"
     val parameters = listOf("androidx.compose.ui.Modifier", "kotlin.jvm.functions.Function1")
     const val SQUARE_DESCRIPTOR = "(Landroidx/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V"
     const val CIRCLE_DESCRIPTOR = "(Lcom/xuncorp/voxzen/ui/component/PlayerSheetState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/animation/AnimatedContentScope;ZLandroidx/compose/runtime/Composer;I)Lkotlin/Unit;"
@@ -34,11 +36,11 @@ internal object CoverTarget {
 
     // A changed version string alone does not invalidate unchanged bytecode.
     @Suppress("UNUSED_PARAMETER")
-    fun verified(version: String, bytes: ByteArray): Boolean = hash(bytes) in setOf(SHA256, NEXT_SHA256)
+    fun verified(version: String, bytes: ByteArray): Boolean = hash(bytes) in setOf(SHA256, NEXT_SHA256, SHA256_120)
     private fun hash(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     fun discover(loader: ClassLoader): Match? {
-        for ((name, expected) in listOf(CALLER to SHA256, NEXT_CALLER to NEXT_SHA256)) {
+        for ((name, expected) in listOf(CALLER to SHA256, NEXT_CALLER to NEXT_SHA256, CALLER_120 to SHA256_120)) {
             val data = loader.getResourceAsStream(name.replace('.', '/') + ".class")?.use { it.readNBytes(4_000_001) } ?: continue
             if (data.size <= 4_000_000 && hash(data) == expected) return Match(name)
         }

@@ -77,6 +77,7 @@ source = (root / "src/main/kotlin/dev/saltmotion/hook/CoverTarget.kt").read_text
 profiles = [
     ("androidx/compose/ui/\u0207.class", re.search(r'const val SHA256 = "([^"]+)"', source)[1]),
     ("androidx/compose/ui/\u0b26.class", re.search(r'const val NEXT_SHA256 = "([^"]+)"', source)[1]),
+    ("androidx/compose/ui/\u0aa7.class", re.search(r'const val SHA256_120 = "([^"]+)"', source)[1]),
 ]
 with zipfile.ZipFile(args.jar) as host:
     candidates = [(name, host.read(name)) for name, expected in profiles
