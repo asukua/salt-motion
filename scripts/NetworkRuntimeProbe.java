@@ -29,6 +29,8 @@ public class NetworkRuntimeProbe {
             if (backend.getClassLoader() != loader) throw new AssertionError("HTTP backend must come from the package");
             if (loader.loadClass("okio.Buffer").getClassLoader() != loader)
                 throw new AssertionError("I/O dependency must come from the package");
+            if (loader.loadClass("org.jaudiotagger.audio.AudioFileIO").getClassLoader() != loader)
+                throw new AssertionError("Metadata backend must come from the package");
             try (var instance = (AutoCloseable) client.getConstructor().newInstance()) {
                 System.out.println("PASS packaged HTTP client initialized and stopped under PF4J; java.net.http absent; version=" + version);
             }

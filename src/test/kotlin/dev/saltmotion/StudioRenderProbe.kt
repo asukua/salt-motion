@@ -123,13 +123,23 @@ object StudioRenderProbe {
                 val poster=studio.store.importImage(Files.readAllBytes(images.first()))
                 studio.store.apply(listOf("D:\\cover-scene-fixture.flac"),poster,"Fixture",null)
                 val factory=Class.forName("NativeCoverCall")
-                val call=factory.getMethod("create",Modifier::class.java).invoke(null,Modifier.size(160.dp)) as com.xuncorp.spw.workshop.api.hook.UiHookCall
+                val directAudioCover = HostUiBridge.audioCoverCallsites().isNotEmpty()
+                val call = if (directAudioCover) {
+                    // The track path has no embedded image. A saved poster must still be displayed.
+                    factory.getMethod("createAudio", Modifier::class.java, String::class.java)
+                        .invoke(null, Modifier.size(160.dp), "file:///D:/cover-scene-fixture.flac")
+                } else {
+                    factory.getMethod("create", Modifier::class.java).invoke(null, Modifier.size(160.dp))
+                } as com.xuncorp.spw.workshop.api.hook.UiHookCall
                 var scene:ImageComposeScene?=null
                 EventQueue.invokeAndWait{
                     scene=ImageComposeScene(300,240,Density(1f),LayoutDirection.Ltr,Dispatchers.Unconfined){
                         val p=hostPalette()
                         Column(Modifier.fillMaxSize().background(p.background).padding(12.dp)){
-                            NativeCoverMenuLabel();Spacer(Modifier.height(10.dp));CustomCoverImage(call,studio)
+                            NativeCoverMenuLabel()
+                            Spacer(Modifier.height(10.dp))
+                            if (directAudioCover) CustomAudioCoverImage(call, studio, 0)
+                            else CustomCoverImage(call, studio)
                         }
                     }
                 }
@@ -139,9 +149,11 @@ object StudioRenderProbe {
                 repeat(8){Thread.sleep(70);EventQueue.invokeAndWait{scene!!.render(System.nanoTime()).close()}}
                 EventQueue.invokeAndWait{scene!!.render(System.nanoTime()).use{frame->frame.encodeToData(EncodedImageFormat.PNG)!!.use{Files.write(root.resolve("native-cover-entry-and-default.png"),it.bytes)}};scene!!.close()}
                 val calls=(factory.getField("nativeLoaderCalls").get(null) as java.util.concurrent.atomic.AtomicInteger).get()
-                check(calls>0)
+                if (!directAudioCover) check(calls>0)
                 check(!Files.readAllBytes(root.resolve("native-cover-entry-and-override.png")).contentEquals(Files.readAllBytes(root.resolve("native-cover-entry-and-default.png"))))
-                println("PASS native menu label, actual AudioCover/Vri/Coil models, live static override and original-renderer fallback after reset")
+                println(if (directAudioCover)
+                    "PASS native menu label, saved poster for track lacking artwork, and host AudioCoverImage fallback after reset"
+                    else "PASS native menu label, actual AudioCover/Vri/Coil models, live static override and original-renderer fallback after reset")
                 if(Files.exists(root.resolve("native-scene/motion-cache/1161503945/video.m3u8"))){
                     val motion=cards.last()
                     val broken=track.copy(title="Wrong title",artist="",album="",albumArtist="")

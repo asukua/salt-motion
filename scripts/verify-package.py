@@ -40,7 +40,9 @@ with zipfile.ZipFile(args.package) as package:
     assert not any(name.startswith("classes/dev/saltmotion30/") for name in names), "Temporary fork namespace must not ship"
     assert not any(name.lower().endswith((".ttf", ".otf", ".ttc")) for name in names), "Use the host's selected font, never bundle a second copy"
     libraries = {Path(name).name: name for name in names if name.startswith("lib/") and name.endswith(".jar")}
-    assert set(libraries) == {"okhttp-4.12.0.jar", "okio-jvm-3.9.1.jar"}, libraries
+    assert set(libraries) == {"okhttp-4.12.0.jar", "okio-jvm-3.9.1.jar", "jaudiotagger-3.0.1.jar"}, libraries
+    for entry in ("jaudiotagger-3.0.1-sources.jar", "jaudiotagger-LICENSE.txt"):
+        assert "classes/META-INF/third-party/" + entry in names, entry
     for name, archive in libraries.items():
         with zipfile.ZipFile(io.BytesIO(package.read(archive))) as library:
             for entry in library.namelist():
@@ -53,4 +55,4 @@ with zipfile.ZipFile(args.package) as package:
     for name in names:
         if name.startswith("classes/") and name.endswith(".class"):
             assert b"java/net/http/" not in package.read(name), "Optional JDK HTTP dependency: " + name
-print("PASS descriptors and required cover/metadata permissions, HTTP dependency jars/licenses, no optional JDK HTTP or bundled host/test libraries")
+print("PASS descriptors and required cover/metadata permissions, HTTP and metadata dependency jars/licenses, no optional JDK HTTP or bundled host/test libraries")

@@ -112,7 +112,7 @@ public final class CoverTagWriter {
 
     private static void rewriteTag(Path target, Path temporary, Path image, byte[] encoded) throws Exception {
         Files.copy(target,temporary,StandardCopyOption.COPY_ATTRIBUTES);
-        ClassLoader loader=Class.forName("com.xuncorp.spw.workshop.api.WorkshopApi").getClassLoader();
+        ClassLoader loader = CoverTagWriter.class.getClassLoader();
         Class<?> audioIo=loader.loadClass("org.jaudiotagger.audio.AudioFileIO");
         Class<?> audioType=loader.loadClass("org.jaudiotagger.audio.AudioFile");
         Class<?> tagType=loader.loadClass("org.jaudiotagger.tag.Tag");

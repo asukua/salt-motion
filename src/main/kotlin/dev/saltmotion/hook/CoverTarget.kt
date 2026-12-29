@@ -16,6 +16,8 @@ internal object CoverTarget {
     private const val NEXT_SHA256 = "c830630f48e4eb587db1b0f92c197d2a89d59c8f06abe73a570b2512704d3597"
     private const val CALLER_120 = "androidx.compose.ui.\u0aa7"
     private const val SHA256_120 = "546c575b5170c8bdf8966b84575107bea19c04587d60c9482eb739c02786935d"
+    private const val CALLER_121 = "androidx.compose.ui.\u0646"
+    private const val SHA256_121 = "677cb81856a5cbca2d6952481dead0d331090e62715a155b1e940b16e68d5f53"
     val parameters = listOf("androidx.compose.ui.Modifier", "kotlin.jvm.functions.Function1")
     const val SQUARE_DESCRIPTOR = "(Landroidx/compose/ui/graphics/painter/Painter;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V"
     const val CIRCLE_DESCRIPTOR = "(Lcom/xuncorp/voxzen/ui/component/PlayerSheetState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/graphics/painter/Painter;Landroidx/compose/animation/AnimatedContentScope;ZLandroidx/compose/runtime/Composer;I)Lkotlin/Unit;"
@@ -36,11 +38,11 @@ internal object CoverTarget {
 
     // A changed version string alone does not invalidate unchanged bytecode.
     @Suppress("UNUSED_PARAMETER")
-    fun verified(version: String, bytes: ByteArray): Boolean = hash(bytes) in setOf(SHA256, NEXT_SHA256, SHA256_120)
+    fun verified(version: String, bytes: ByteArray): Boolean = hash(bytes) in setOf(SHA256, NEXT_SHA256, SHA256_120, SHA256_121)
     private fun hash(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     fun discover(loader: ClassLoader): Match? {
-        for ((name, expected) in listOf(CALLER to SHA256, NEXT_CALLER to NEXT_SHA256, CALLER_120 to SHA256_120)) {
+        for ((name, expected) in listOf(CALLER to SHA256, NEXT_CALLER to NEXT_SHA256, CALLER_120 to SHA256_120, CALLER_121 to SHA256_121)) {
             val data = loader.getResourceAsStream(name.replace('.', '/') + ".class")?.use { it.readNBytes(4_000_001) } ?: continue
             if (data.size <= 4_000_000 && hash(data) == expected) return Match(name)
         }

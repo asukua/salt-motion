@@ -30,8 +30,23 @@ internal object EditorHooks {
                 })
             installed += WorkshopApi.hookRegistrar.afterComposable(HostUiBridge.ROOT_CONTENT,"\u037f",HostUiBridge.ROOT,
                 listOf("boolean"),50,object:ComposableHook(){@Composable override fun Content(call: UiHookCall) { CoverStudioHost(studio) }})
-            installed += WorkshopApi.hookRegistrar.replaceComposable(HostUiBridge.COIL,"\u037f",HostUiBridge.AUDIO,
-                coilParameters,50,object:ComposableHook(){@Composable override fun Content(call: UiHookCall) { CustomCoverImage(call,studio) }})
+            val audioCoverCallsites = HostUiBridge.audioCoverCallsites()
+            if (audioCoverCallsites.isEmpty()) {
+                installed += WorkshopApi.hookRegistrar.replaceComposable(HostUiBridge.COIL,"\u037f",HostUiBridge.AUDIO,
+                    coilParameters,50,object:ComposableHook(){@Composable override fun Content(call: UiHookCall) { CustomCoverImage(call,studio) }})
+            } else {
+                // 1.21 also renders through AsyncImage or a placeholder. Intercept the shared
+                // AudioCoverImage calls before it chooses a renderer.
+                for (site in audioCoverCallsites) {
+                    installed += WorkshopApi.hookRegistrar.replaceComposable(
+                        HostUiBridge.AUDIO, "AudioCoverImage", site.caller(), HostUiBridge.AUDIO_COVER_PARAMETERS, 50,
+                        object : ComposableHook() {
+                            @Composable override fun Content(call: UiHookCall) {
+                                CustomAudioCoverImage(call, studio, site.defaults())
+                            }
+                        })
+                }
+            }
             return installed
         } catch(error: Throwable) { installed.forEach { runCatching { it.unhook() } }; throw error }
     }

@@ -16,8 +16,15 @@ public final class CoverEditorProbe {
         Method composable=Arrays.stream(resolver.getDeclaredMethods()).filter(m->Arrays.equals(m.getParameterTypes(),new Class<?>[]{String.class,String.class,String.class,List.class})).findFirst().orElseThrow();
         ordinary.invoke(singleton, HostUiBridge.SCOPE_IMPL, HostUiBridge.itemMethod(), HostUiBridge.itemParameters());
         composable.invoke(singleton,HostUiBridge.ROOT_CONTENT,"\u037f",HostUiBridge.ROOT,List.of("boolean"));
-        composable.invoke(singleton,HostUiBridge.COIL,"\u037f",HostUiBridge.AUDIO,EditorHooks.INSTANCE.getCoilParameters());
-        System.out.println("PASS host fingerprints, native menu method and two unique UI callsites accepted by real host resolver");
+        var callsites = HostUiBridge.audioCoverCallsites();
+        if (callsites.isEmpty()) {
+            composable.invoke(singleton,HostUiBridge.COIL,"\u037f",HostUiBridge.AUDIO,EditorHooks.INSTANCE.getCoilParameters());
+        } else {
+            for (var site : callsites) {
+                composable.invoke(singleton, HostUiBridge.AUDIO, "AudioCoverImage", site.caller(), HostUiBridge.AUDIO_COVER_PARAMETERS);
+            }
+        }
+        System.out.println("PASS host fingerprints, native menu, editor and cover callsites accepted by real host resolver");
         if(args.length>1&&args[1].equals("online")){
             var log=new PluginLog(null);
             try(var apple=new AppleHttp();var http=new CoverHttp();var catalog=new AlbumCatalog(apple,log,System::currentTimeMillis)){

@@ -152,9 +152,26 @@ private fun thumbnailUrl(c:CoverCandidate):String=when(c.source){
     val path=runCatching{HostUiBridge.coverPath(call)}.getOrNull()
     val saved=path?.let{studio.store.find(it)}
     if(saved==null){HostUiBridge.originalCoil(call,currentComposer);return}
-    val poster=studio.store.poster(saved)
-    val candidate=CoverCandidate(CoverSource.LOCAL,saved.poster,"","","","",localFile=poster)
-    CoverImageView(candidate,studio,call.getArgument(1) as Modifier,scale=HostUiBridge.contentScale(call))
+    SavedCoverImage(saved, studio, call.getArgument(1) as Modifier, HostUiBridge.contentScale(call))
+}
+
+@OptIn(InternalComposeApi::class)
+@Composable internal fun CustomAudioCoverImage(call: UiHookCall, studio: CoverStudio, defaults: Int) {
+    val path = runCatching { HostUiBridge.audioCoverPath(call.getArgument(0)) }.getOrNull()
+    val saved = path?.let(studio.store::find)
+    if (saved == null) {
+        HostUiBridge.originalAudioCover(call, currentComposer, defaults)
+        return
+    }
+    // Track rows omit contentScale, which defaults to Fit in AudioCoverImage.
+    val scale = call.getArgument(4) as? ContentScale ?: ContentScale.Fit
+    SavedCoverImage(saved, studio, call.getArgument(3) as Modifier, scale)
+}
+
+@Composable private fun SavedCoverImage(saved: SavedCover, studio: CoverStudio, modifier: Modifier, scale: ContentScale) {
+    val poster = studio.store.poster(saved)
+    val candidate = CoverCandidate(CoverSource.LOCAL, saved.poster, "", "", "", "", localFile = poster)
+    CoverImageView(candidate, studio, modifier, scale = scale)
 }
 
 @Composable internal fun CoverStudioHost(studio:CoverStudio) {

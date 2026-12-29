@@ -10,7 +10,7 @@ plugins {
 }
 
 group = "dev.saltmotion"
-version = "0.2.4"
+version = "0.2.5"
 java { toolchain.languageVersion.set(JavaLanguageVersion.of(25)) }
 kotlin {
     jvmToolchain(25)
@@ -23,6 +23,7 @@ tasks.withType<JavaCompile>().configureEach { options.encoding = "UTF-8" }
 dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0") { exclude(group = "org.jetbrains.kotlin") }
     implementation("com.squareup.okio:okio-jvm:3.9.1") { exclude(group = "org.jetbrains.kotlin") }
+    implementation("net.jthink:jaudiotagger:3.0.1")
     compileOnly(kotlin("stdlib"))
     compileOnly("com.github.Moriafly:spw-workshop-api:0.1.0-dev23")
     compileOnly("org.jetbrains.compose.foundation:foundation:1.12.1")
@@ -35,6 +36,10 @@ dependencies {
 configurations.testCompileOnly { extendsFrom(configurations.compileOnly.get()) }
 tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") {
     compilerOptions.optIn.add("com.xuncorp.spw.workshop.api.UnstableSpwWorkshopApi")
+}
+
+tasks.processResources {
+    from("third-party") { into("META-INF/third-party") }
 }
 
 tasks.test { systemProperty("file.encoding", "UTF-8") }
