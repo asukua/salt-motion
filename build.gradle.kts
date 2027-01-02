@@ -10,7 +10,7 @@ plugins {
 }
 
 group = "dev.saltmotion"
-version = "0.2.5"
+version = "0.2.6"
 java { toolchain.languageVersion.set(JavaLanguageVersion.of(25)) }
 kotlin {
     jvmToolchain(25)
@@ -48,7 +48,7 @@ tasks.register<JavaExec>("runtimeRegression") {
     setExecutable(providers.gradleProperty("hostRuntimeJava").getOrElse("java"))
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("org.junit.runner.JUnitCore")
-    args("dev.saltmotion.MotionBehaviorTest", "dev.saltmotion.AppleHttpRegressionTest", "dev.saltmotion.MotionVideoCacheTest", "dev.saltmotion.CoverEditorTest", "dev.saltmotion.ArtworkPathTest")
+    args("dev.saltmotion.MotionBehaviorTest", "dev.saltmotion.AppleHttpRegressionTest", "dev.saltmotion.MotionVideoCacheTest", "dev.saltmotion.CoverEditorTest", "dev.saltmotion.ArtworkPathTest", "dev.saltmotion.AmllCoverBridgeTest")
     systemProperty("saltmotion.trimmedRuntime", "true")
     systemProperty("file.encoding", "UTF-8")
 }

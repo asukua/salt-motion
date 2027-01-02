@@ -74,6 +74,7 @@ internal class MotionCoverNode(private val runtime: MotionRuntime) : Modifier.No
     private var posterLoad: Job? = null
 
     override fun onAttach() {
+        runtime.nativeCoverAttached()
         runtime.log.log("Cover node attached")
         synchronized(lock) { attached = true; frames = OwnedMotionFrame() }
         watching = coroutineScope.launch {
@@ -286,6 +287,7 @@ internal class MotionCoverNode(private val runtime: MotionRuntime) : Modifier.No
     }
 
     override fun onDetach() {
+        runtime.nativeCoverDetached()
         synchronized(lock) { attached = false; generation++; drawingAlbum = null; frames.close() }
         loading?.cancel(); watching?.cancel(); posterLoad?.cancel()
         posterImage?.close()

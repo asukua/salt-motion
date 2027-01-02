@@ -28,7 +28,7 @@ with zipfile.ZipFile(args.package) as package:
     assert "classes/dev/saltmotion/SaltMotionPlugin.class" in names
     assert "classes/dev/saltmotion/artwork/SoftwareRenderFrames.class" in names
     assert "classes/dev/saltmotion/artwork/MotionVideoCache.class" in names
-    for required in ("editor/HostUiBridge", "editor/EditorHooks", "editor/CoverStudioUiKt", "editor/CoverSearch", "editor/CoverStore", "editor/CoverTagWriter"):
+    for required in ("editor/HostUiBridge", "editor/EditorHooks", "editor/CoverStudioUiKt", "editor/CoverSearch", "editor/CoverStore", "editor/CoverTagWriter", "interop/AmllCoverBridge", "interop/AmllCoverClient", "interop/AmllCoverVideo"):
         assert "classes/dev/saltmotion/" + required + ".class" in names, required
     assert "classes/dev/saltmotion/artwork/HostGpuVideo.class" not in names, "GPU experiment must not enter the normal package"
     assert b"readImage" in package.read("classes/dev/saltmotion/artwork/SoftwareRenderFrames.class")

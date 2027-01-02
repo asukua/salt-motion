@@ -9,6 +9,8 @@ import com.xuncorp.spw.workshop.api.config.ConfigManager
 import com.xuncorp.spw.workshop.api.hook.HookHandle
 import dev.saltmotion.hook.CoverTarget
 import dev.saltmotion.hook.CoverModifier
+import dev.saltmotion.interop.AmllCoverBridge
+import dev.saltmotion.interop.AmllCoverClient
 import dev.saltmotion.ui.MotionCoverElement
 import androidx.compose.ui.Modifier
 import com.xuncorp.spw.workshop.api.hook.MethodHook
@@ -17,6 +19,7 @@ import java.util.function.Consumer
 
 class SaltMotionPlugin(context: PluginContext) : SpwPlugin(context) {
     private var runtime: MotionRuntime? = null
+    private var amllBridge: AmllCoverBridge? = null
     private var manager: ConfigManager? = null
     private var listener: Consumer<ConfigHelper>? = null
     private val hooks = mutableListOf<HookHandle>()
@@ -43,8 +46,27 @@ class SaltMotionPlugin(context: PluginContext) : SpwPlugin(context) {
                 return
             }
             if (target == null) log.log("Playback cover contract unavailable; preserving the native cover")
-            val state = MotionRuntime(log, MotionSettings.read(config), config.getConfigPath().parent.resolve("motion-cache"))
+            val dataRoot = config.getConfigPath().parent
+            val state = MotionRuntime(log, MotionSettings.read(config), dataRoot.resolve("motion-cache"))
             runtime = state
+            val bridge = AmllCoverBridge(
+                currentTrack = {
+                    runCatching { WorkshopApi.playback.getCurrentMediaItem() }.onFailure { error ->
+                        log.logOnce("metadata-error", "Playback metadata unavailable: ${error.javaClass.name}: ${error.message}")
+                    }.getOrNull()?.let { item ->
+                        AmllCoverBridge.TrackInfo(item.id, item.path, item.artist, item.albumArtist, item.album)
+                    }
+                },
+                settings = { state.settings },
+                savedCover = { path -> state.studio?.store?.find(path) },
+                prepare = state::prepare,
+                nativeCoverAttached = state::hasNativeCoverAttached,
+                client = AmllCoverClient(),
+                mergedRoot = dataRoot.resolve("amll-cache"),
+                log = log,
+            )
+            amllBridge = bridge
+            bridge.start()
             state.studio?.let { studio ->
                 // An unverified editor must not disable an independently verified playback hook.
                 try { hooks += dev.saltmotion.editor.EditorHooks.install(studio) }
@@ -85,11 +107,9 @@ class SaltMotionPlugin(context: PluginContext) : SpwPlugin(context) {
                 })
             }
             if (hooks.isEmpty()) {
-                log.log("No verified hook available on this host; plugin stayed inactive")
-                stop()
-                return
+                log.log("No verified native hook available on this host; AMLL CoverReceiver bridge remains active")
             }
-            log.log("Started Salt Motion " + pluginContext.pluginVersion + " host=" + pluginContext.spwVersion + "; registered hooks=" + hooks.size)
+            log.log("Started Salt Motion " + pluginContext.pluginVersion + " host=" + pluginContext.spwVersion + "; registered hooks=" + hooks.size + "; amll-bridge=active")
         } catch (error: Exception) {
             runtime?.log?.log("Startup failed: " + error.javaClass.name + ": " + error.message)
             stop()
@@ -102,6 +122,9 @@ class SaltMotionPlugin(context: PluginContext) : SpwPlugin(context) {
     }
 
     @Synchronized override fun stop() {
+        val previousBridge = amllBridge
+        amllBridge = null
+        runCatching { previousBridge?.close() }
         val previous = runtime
         runtime = null
         previous?.close()

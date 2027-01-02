@@ -15,6 +15,7 @@ import dev.saltmotion.am.AlbumKey
 import java.nio.file.Path
 import kotlinx.coroutines.runInterruptible
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 internal class MotionRuntime @JvmOverloads constructor(val log: PluginLog, initial: MotionSettings, cacheRoot: Path? = null) : AutoCloseable {
     var active by mutableStateOf(true)
@@ -27,12 +28,23 @@ internal class MotionRuntime @JvmOverloads constructor(val log: PluginLog, initi
     private val cache = cacheRoot?.let { MotionVideoCache(it, http, http::download, log) }
     private val sessions = mutableSetOf<MotionSession>()
     private val decoders = DecoderPool(2)
+    private val nativeCoverNodes = AtomicInteger(0)
     private val cleanup = Executors.newSingleThreadExecutor { task ->
         Thread(task, "SaltMotion-dispose").apply {
             isDaemon = true
             contextClassLoader = ClassLoader.getPlatformClassLoader()
         }
     }
+
+    fun nativeCoverAttached() {
+        nativeCoverNodes.incrementAndGet()
+    }
+
+    fun nativeCoverDetached() {
+        nativeCoverNodes.updateAndGet { if (it > 0) it - 1 else 0 }
+    }
+
+    fun hasNativeCoverAttached(): Boolean = nativeCoverNodes.get() > 0
 
     @Synchronized fun update(next: MotionSettings) {
         if (active && settings != next) settings = next
